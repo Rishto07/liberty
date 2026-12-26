@@ -32,7 +32,7 @@ The desktop's confirmed inference test returned `LIBERTY SIWC OK`, with `respons
 | C: Multi-file pricing/formatting | Pending |
 | D: Multi-turn inventory regression | Pending |
 
-The checked-in Task A file preserves the observed fix. To reproduce a failing baseline in a **disposable copy**, change the subtraction to addition, then run `python -B py/test_calc.py` before starting the agent. Do not alter acceptance tests. No live account tests run automatically in CI.
+The checked-in Task A file preserves the observed fix. Use the [benchmark runner](../benchmark-repo/README.md) to produce a failing baseline in a **disposable copy** and verify the final repair. Do not alter acceptance tests. No live account tests run automatically in CI.
 
 These results prove one practical integration, not broad benchmark accuracy, unlimited free usage, or production security.
 

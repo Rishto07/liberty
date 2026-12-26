@@ -19,6 +19,13 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
       - name: Set up Rust
         run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate benchmark baselines
+        run: |
+          python scripts/test_benchmark.py
+          python scripts/benchmark.py check-baselines
       - name: Frontend build
         run: |
           npm --prefix apps/desktop ci

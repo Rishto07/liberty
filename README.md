@@ -1,5 +1,7 @@
 # LIBERTY
 
+[![Verify](https://github.com/Rishto07/liberty/actions/workflows/ci.yml/badge.svg)](https://github.com/Rishto07/liberty/actions/workflows/ci.yml)
+
 **Your models. Your tools. Your workflow.**
 
 A local-first AI interoperability gateway and Windows desktop control center that connects coding agents to supported AI providers through a consistent, authenticated local interface.
@@ -51,16 +53,21 @@ Both release executables must reside in the same directory. Never expose the gat
 The disposable `benchmark-repo/opencode.json` includes a local provider example. Select the actual model available to your account before running it. The following command uses the model observed in the development benchmark; availability varies.
 
 ```powershell
-cd benchmark-repo
+python scripts/benchmark.py prepare --output "$env:TEMP/liberty-bench-example"
+cd "$env:TEMP/liberty-bench-example"
 $env:LIBERTY_LOCAL_TOKEN = [System.Net.NetworkCredential]::new("", (Read-Host "Local client credential" -AsSecureString)).Password
 try {
-  opencode run --model "liberty/gpt-6.2-astra" "Inspect py/calc.py and its tests. Explain or fix the discount calculation if necessary."
+  opencode run --model "liberty/gpt-6.2-astra" "Inspect py/calc.py and its tests. Fix the discount calculation so the tests pass."
 } finally {
   Remove-Item Env:\LIBERTY_LOCAL_TOKEN -ErrorAction SilentlyContinue
 }
 ```
 
 Account-based requests use the selected account's plan allowance; authorize source sharing and review agent tool permissions before running a task. The benchmark currently preserves the successful Task A edit.
+
+## Reproducible benchmarks
+
+Run `python scripts/benchmark.py check-baselines` to verify all four failing fixtures without consuming provider usage. The [benchmark guide](benchmark-repo/README.md) explains how to create a disposable workspace and validate an actual coding-agent repair against unchanged acceptance tests.
 
 ## Architecture
 

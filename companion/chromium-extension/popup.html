@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LIBERTY Handoff Companion</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div class="mark">L</div>
+      <div>
+        <div class="title">LIBERTY Companion v0.8.1</div>
+        <div class="sub">User-controlled · Zero cookies/scraping</div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <input id="portInput" type="number" min="1024" max="65535" value="8787" placeholder="Port" />
+        <input id="tokenInput" type="password" placeholder="Revocable companion token" />
+        <button id="refreshBtn" class="primary">Sync</button>
+      </div>
+      <div id="status" class="status">Disconnected · Configure port &amp; companion token</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Pending Requests</div>
+      <div id="queueList" class="list">
+        <div class="empty">No pending handoffs loaded.</div>
+      </div>
+    </section>
+
+    <section id="reviewPanel" class="panel hidden">
+      <div class="panel-title">Review &amp; Reply (<span id="activeId"></span>)</div>
+      <pre id="promptBox" class="prompt"></pre>
+      <div class="row">
+        <button id="copyPromptBtn">Copy Approved Prompt</button>
+        <button id="declineBtn" class="danger">Decline</button>
+      </div>
+      <textarea id="replyInput" placeholder="Paste your reviewed browser-chat reply…"></textarea>
+      <label class="confirm">
+        <input id="confirmBox" type="checkbox" />
+        <span>I reviewed the prompt and confirm this one-time reply.</span>
+      </label>
+      <button id="submitBtn" class="primary full">Submit One-Time Reply</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Open Browser Chat (Normal Tab)</div>
+      <div id="destinations" class="grid"></div>
+    </section>
+
+    <div id="msg" class="msg"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

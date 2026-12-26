@@ -1,0 +1,40 @@
+[package]
+name = "liberty-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "liberty_desktop_lib"
+crate-type = ["lib"]
+
+[[bin]]
+name = "liberty-desktop"
+path = "src/main.rs"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = "=2.8.0"
+
+[dependencies]
+liberty-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+uuid.workspace = true
+reqwest = { version = "=0.12.28", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tauri = { version = "=2.13.0", features = [] }
+tauri-plugin-clipboard-manager = "=2.5.0"
+keyring = { version = "=3.6.3", features = ["windows-native"] }
+dirs = "=7.0.0"
+sha2 = "=0.10.9"
+hex = "=0.4.3"
+ring = "=0.17.14"
+base64 = "=0.22.1"
+open = "=5.4.5"

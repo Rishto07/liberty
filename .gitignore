@@ -1,0 +1,57 @@
+# Build output, dependency caches and generated schemas
+/target/
+**/node_modules/
+**/dist/
+/crates/desktop/gen/
+**/__pycache__/
+*.py[cod]
+.venv/
+coverage/
+*.log
+*.tmp
+*.exe
+*.msi
+*.zip
+
+# Secrets, local application state and editor settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.dpapi
+siwc_host.json
+siwc_credentials*
+siwc-oauth-bundle*
+*oauth_creds.json
+*auth-token.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+/.local-release-history/
+
+# Historical local phase reports (retained on disk; not published)
+/*_VERIFICATION_REPORT.md
+/AUTOPILOT_V09_REPORT.md
+/NEXUS_OAUTH_REPORT.md
+/PROVIDER_RESEARCH.md
+/PROVIDER_SDK.md
+/ADAPTER_DEVELOPMENT_GUIDE.md
+/AGENT_COMPATIBILITY.md
+/PROVIDER_COMPATIBILITY.md
+/ARCHITECTURE.md
+/BENCHMARK_RESULTS.md
+/CODING_AGENT_BENCHMARKS.md
+/KNOWN_LIMITATIONS.md
+/THREAT_MODEL.md
+/WINDOWS_INSTALLATION.md
+/docs/GENESIS_*.md
+/docs/NEXUS_*.md
+/docs/PROMETHEUS_*.md
+/docs/TITAN_*.md
+
+# Superseded local manual-handoff checkpoint helper
+/scripts/run-task-a-opencode.ps1

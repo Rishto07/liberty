@@ -1,0 +1,25 @@
+[package]
+name = "liberty-gateway"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+liberty-core = { path = "../core" }
+axum.workspace = true
+async-stream.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+subtle.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+uuid.workspace = true
+reqwest.workspace = true
+sha2 = "=0.10.9"
+hex = "=0.4.3"
+
+[dev-dependencies]
+tower.workspace = true
+http-body-util.workspace = true

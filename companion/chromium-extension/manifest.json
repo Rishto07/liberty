@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "LIBERTY Browser Handoff Companion",
+  "version": "0.8.1",
+  "description": "User-controlled local companion for LIBERTY manual browser handoff. Strictly least-privilege: no cookies, no <all_urls>, no content scripts, no automatic scraping.",
+  "permissions": ["tabs", "storage", "clipboardWrite"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LIBERTY Handoff Companion"
+  }
+}

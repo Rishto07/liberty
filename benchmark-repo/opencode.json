@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "liberty": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LIBERTY Local (ChatGPT Plan SIWC)",
+      "options": {
+        "baseURL": "http://127.0.0.1:8787/v1",
+        "apiKey": "{env:LIBERTY_LOCAL_TOKEN}"
+      },
+      "models": {
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra (ChatGPT Plan)"
+        }
+      }
+    }
+  },
+  "model": "liberty/gpt-6.2-astra"
+}

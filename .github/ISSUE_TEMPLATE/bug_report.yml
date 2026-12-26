@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, OAuth tokens, local credentials, private prompts, or full account identifiers. Use private reporting for security vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: LIBERTY version and OS
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Agent, runtime and model (if relevant)
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual behavior (sanitized)
+    validations:
+      required: true

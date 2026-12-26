@@ -1,0 +1,50 @@
+body {
+  width: 360px;
+  margin: 0;
+  padding: 12px;
+  background: #0c0e12;
+  color: #e6ebf2;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+}
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mark {
+  width: 26px; height: 26px; border-radius: 6px;
+  background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399; font-weight: 700; display: grid; place-items: center;
+}
+.title { font-weight: 700; font-size: 13px; }
+.sub { font-size: 11px; color: #9aa4b6; }
+.panel {
+  background: #151922; border: 1px solid #232a37;
+  border-radius: 6px; padding: 8px; margin-bottom: 8px;
+}
+.panel-title { font-size: 11px; font-weight: 600; color: #9aa4b6; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.list { display: flex; flex-direction: column; gap: 5px; }
+input, textarea {
+  background: #0f1218; color: #e6ebf2; border: 1px solid #323b4d;
+  border-radius: 5px; padding: 5px 7px; font: inherit; min-width: 0;
+}
+#portInput { width: 68px; }
+#tokenInput { flex: 1; }
+textarea { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical; margin: 6px 0; font-family: Consolas, monospace; font-size: 11px; }
+button {
+  background: #1b202c; color: #e6ebf2; border: 1px solid #323b4d;
+  border-radius: 5px; padding: 5px 8px; font: inherit; cursor: pointer;
+}
+button:hover { background: #212736; border-color: #10b981; }
+button.primary { background: #10b981; border-color: #10b981; color: #fff; font-weight: 600; }
+button.danger { border-color: rgba(244, 63, 94, 0.4); color: #fb7185; }
+button.full { width: 100%; }
+.prompt {
+  margin: 0 0 6px; padding: 6px; background: #0f1218; border: 1px solid #232a37;
+  border-radius: 4px; max-height: 110px; overflow-y: auto; white-space: pre-wrap; font-size: 11px;
+}
+.status { font-size: 11px; color: #9aa4b6; }
+.empty { font-size: 11px; color: #6c7689; text-align: center; padding: 6px; }
+.confirm { display: flex; gap: 6px; align-items: flex-start; font-size: 11px; margin-bottom: 6px; color: #9aa4b6; }
+.hidden { display: none; }
+.msg { font-size: 11px; color: #fbbf24; min-height: 14px; }
+.q-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 5px; background: #0f1218; border: 1px solid #232a37; border-radius: 4px; }

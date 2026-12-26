@@ -1,0 +1,35 @@
+name: Build portable preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Set up Rust
+        run: rustup toolchain install 1.99.0 --profile minimal
+      - name: Build frontend and executables
+        run: |
+          npm --prefix apps/desktop ci
+          npm --prefix apps/desktop run build
+          cargo +1.99.0 build --release --workspace --locked
+      - name: Package unsigned sibling executables
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path portable | Out-Null
+          Copy-Item target/release/liberty-desktop.exe,target/release/liberty-gateway.exe,LICENSE -Destination portable
+          Get-ChildItem portable -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } | Set-Content portable/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liberty-windows-unsigned-preview
+          path: portable/
+          if-no-files-found: error

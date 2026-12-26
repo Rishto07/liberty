@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LIBERTY",
+  "version": "0.9.0",
+  "identifier": "dev.liberty.omega",
+  "build": {
+    "beforeDevCommand": "npm --prefix ../../apps/desktop run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm --prefix ../../apps/desktop run build",
+    "frontendDist": "../../apps/desktop/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "LIBERTY — Desktop Intelligence Gateway",
+        "width": 1220,
+        "height": 800,
+        "minWidth": 820,
+        "minHeight": 580,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

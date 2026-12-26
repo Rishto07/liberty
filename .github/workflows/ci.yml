@@ -1,0 +1,33 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Set up Rust
+        run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy
+      - name: Frontend build
+        run: |
+          npm --prefix apps/desktop ci
+          npm --prefix apps/desktop run build
+      - name: Format
+        run: cargo +1.99.0 fmt --all --check
+      - name: Build test gateway
+        run: cargo +1.99.0 build -p liberty-gateway --locked
+      - name: Lint
+        run: cargo +1.99.0 clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo +1.99.0 test --workspace --locked

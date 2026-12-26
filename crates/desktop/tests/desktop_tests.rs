@@ -158,8 +158,11 @@ fn agent_config_backup_and_restore_roundtrip() {
 
 #[test]
 fn agent_profiles_contain_expected_clients() {
-    let profiles =
-        agents::generate_agent_profiles("http://127.0.0.1:8787", "liberty/nexus-fixture-v1");
+    let profiles = agents::generate_agent_profiles(
+        "http://127.0.0.1:8787",
+        "liberty/nexus-fixture-v1",
+        "deterministic_fixture",
+    );
     let ids: Vec<_> = profiles.iter().map(|p| p.id).collect();
     for expected in [
         "opencode",

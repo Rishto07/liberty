@@ -874,6 +874,16 @@ pub fn parse_siwc_models(body: &Value) -> Vec<SiwcModel> {
                 .filter(|m| m.get("visibility").and_then(Value::as_str) == Some("list"))
                 .filter_map(|m| {
                     let slug = m.get("slug")?.as_str()?.to_string();
+                    if slug.is_empty()
+                        || slug.len() > 128
+                        || slug.starts_with('.')
+                        || slug.contains("..")
+                        || !slug
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+                    {
+                        return None;
+                    }
                     let display_name = m
                         .get("display_name")
                         .and_then(Value::as_str)

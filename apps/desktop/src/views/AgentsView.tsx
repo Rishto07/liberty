@@ -13,6 +13,9 @@ interface Props {
 }
 
 const COMPAT_BADGE: Record<AgentProfile["compatibility_status"], { label: string; tone: string }> = {
+  verified_live: { label: "Live verified", tone: "emerald" },
+  experimental_siwc: { label: "SIWC experimental", tone: "amber" },
+  human_review: { label: "Human review", tone: "amber" },
   partial_fixture: { label: "Partial (Fixture)", tone: "amber" },
   experimental_local: { label: "Experimental Local", tone: "blue" },
   unverified: { label: "Unverified", tone: "neutral" },
@@ -28,6 +31,7 @@ export function AgentsView({
   onCopyClientToken,
   onRestoreBackup,
 }: Props) {
+  const selectable = models.filter((m) => m.readiness !== "unavailable");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [tokenMsg, setTokenMsg] = useState<string | null>(null);
 
@@ -58,7 +62,7 @@ export function AgentsView({
           <div>
             <h3 className="card-title">Client Connection Parameters</h3>
             <p className="card-desc">
-              LIBERTY never silently overwrites coding-agent configurations. Copy verified snippets
+              LIBERTY never silently overwrites coding-agent configurations. Copy model-specific snippets
               and keep the client credential separate from operator handoff credentials.
             </p>
           </div>
@@ -67,13 +71,12 @@ export function AgentsView({
               className="select mono"
               value={selectedModel}
               onChange={(e) => onSelectModel(e.target.value)}
+              disabled={selectable.length === 0}
             >
-              {(models.length > 0
-                ? models
-                : [{ id: "liberty/mock-v1" }, { id: "liberty/nexus-fixture-v1" }]
-              ).map((m) => (
+              <option value="">{selectable.length ? "Select a live model" : "Start gateway to discover models"}</option>
+              {selectable.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.id}
+                  {m.id} — {m.provider}
                 </option>
               ))}
             </select>
@@ -94,6 +97,7 @@ export function AgentsView({
         )}
       </div>
 
+      {profiles.length === 0 && <div className="empty-state">Select an available gateway model to generate matching configurations.</div>}
       <div className="grid-2">
         {profiles.map((agent) => {
           const cb = COMPAT_BADGE[agent.compatibility_status];

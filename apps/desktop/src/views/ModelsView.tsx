@@ -21,17 +21,20 @@ export function ModelsView({ models, gatewayRunning, onSmokeTest }: Props) {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<SmokeTestResult | null>(null);
 
-  const activeModel = models.some((m) => m.id === selectedModel)
-    ? selectedModel
-    : models[0]?.id ?? "";
+  const localModels = models.filter((m) => m.readiness !== "unavailable" && m.access_mode !== "openai_siwc_plan");
+  const activeModel = localModels.some((m) => m.id === selectedModel) ? selectedModel : localModels[0]?.id ?? "";
+  const [testError, setTestError] = useState<string | null>(null);
 
   const handleTest = async () => {
     if (!activeModel) return;
     setRunning(true);
     setResult(null);
+    setTestError(null);
     try {
       const res = await onSmokeTest(activeModel, prompt, maxTokens);
       setResult(res);
+    } catch (error) {
+      setTestError(String(error));
     } finally {
       setRunning(false);
     }
@@ -79,20 +82,9 @@ export function ModelsView({ models, gatewayRunning, onSmokeTest }: Props) {
                     </td>
                     <td>{m.streaming ? "Yes" : "No"}</td>
                     <td>
-                      <span
-                        className={`badge ${
-                          m.tool_calling === "simulated_fixture"
-                            ? "amber"
-                            : m.tool_calling === "native"
-                            ? "emerald"
-                            : "neutral"
-                        }`}
-                      >
-                        {m.tool_calling === "simulated_fixture"
-                          ? "Fixture only"
-                          : m.tool_calling === "native"
-                          ? "Native"
-                          : "None"}
+                      <span className={`badge ${m.tool_calling === "native" || m.tool_calling === "translated" ? "emerald" : m.tool_calling !== "none" ? "amber" : "neutral"}`}>
+                        {{ simulated_fixture: "Fixture only", native: "Native", translated: "Function translation",
+                           human_translated: "Human proposals", unverified: "Unverified", none: "None" }[m.tool_calling]}
                       </span>
                     </td>
                     <td>
@@ -112,10 +104,10 @@ export function ModelsView({ models, gatewayRunning, onSmokeTest }: Props) {
       <div className="card">
         <div className="card-header">
           <div>
-            <h3 className="card-title">Live Model Smoke Test</h3>
+            <h3 className="card-title">Local Model Smoke Test</h3>
             <p className="card-desc">
               Sends an authenticated loopback request to <code>/v1/chat/completions</code> using the
-              desktop-managed client credential.
+              desktop-managed client credential. For ChatGPT plan models, use Provider Studio and confirm plan usage.
             </p>
           </div>
         </div>
@@ -127,9 +119,9 @@ export function ModelsView({ models, gatewayRunning, onSmokeTest }: Props) {
               className="select mono"
               value={activeModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              disabled={!gatewayRunning || models.length === 0}
+              disabled={!gatewayRunning || localModels.length === 0}
             >
-              {models.map((m) => (
+              {localModels.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.id}
                 </option>
@@ -178,6 +170,7 @@ export function ModelsView({ models, gatewayRunning, onSmokeTest }: Props) {
           </button>
         </div>
 
+        {testError && <div className="notice danger">{testError}</div>}
         {result && (
           <div className="stack" style={{ marginTop: 14, gap: 8 }}>
             <div className={`notice ${result.ok ? "emerald" : "danger"}`}>

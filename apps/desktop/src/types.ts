@@ -81,7 +81,7 @@ export interface ModelEntry {
   provider: string;
   access_mode: string;
   streaming: boolean;
-  tool_calling: "none" | "simulated_fixture" | "native";
+  tool_calling: "none" | "simulated_fixture" | "native" | "translated" | "human_translated" | "unverified";
   readiness: "ready" | "experimental" | "requires_review" | "unavailable";
   limitations: string;
   owned_by: string;
@@ -132,7 +132,7 @@ export interface AgentProfile {
   id: string;
   name: string;
   protocol: string;
-  compatibility_status: "partial_fixture" | "experimental_local" | "unverified";
+  compatibility_status: "partial_fixture" | "experimental_local" | "verified_live" | "experimental_siwc" | "human_review" | "unverified";
   config_format: string;
   config_path_hint: string;
   snippet: string;

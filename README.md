@@ -6,7 +6,7 @@
 
 A local-first AI interoperability gateway and Windows desktop control center that connects coding agents to supported AI providers through a consistent, authenticated local interface.
 
-[![Version](https://img.shields.io/badge/preview-v0.9.0-0f766e)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-0078d4)](docs/getting-started.md)
+[![Version](https://img.shields.io/badge/source_preview-v0.10.0-0f766e)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-0078d4)](docs/getting-started.md)
 
 > **Developer preview.** LIBERTY currently supports authorized ChatGPT plan access through official Sign in with ChatGPT (SIWC), local inference, and human-assisted handoff. It does not provide unlimited free AI, automate unsupported consumer websites, or bypass provider usage limits. Eligibility and limits are determined by each provider.
 
@@ -18,7 +18,7 @@ A local-first AI interoperability gateway and Windows desktop control center tha
 - **Local-first security.** Windows DPAPI-encrypted account credentials, separate local client/operator credentials, and loopback-only communication. The desktop retains OAuth credentials.
 - **Honest capabilities.** Test fixtures, live inference, and human-assisted responses are explicitly distinguished.
 
-## Verified preview milestone
+## Verified v0.9.0 preview milestone
 
 | Evidence | Result |
 |---|---|
@@ -30,6 +30,8 @@ A local-first AI interoperability gateway and Windows desktop control center tha
 | Automated Tasks B-D elapsed | 15.29 s / 14.01 s / 12.36 s |
 
 The benchmark used an eligible user's existing ChatGPT plan allowance, not unrestricted or free inference. These are observed development results, not a claim of generalized coding accuracy or a security certification. See [compatibility and evidence](docs/compatibility.md), the [sanitized live report](docs/benchmarks/2026-12-26-siwc.json), and [observed implementation repairs](docs/benchmarks/2026-12-26-repairs.patch).
+
+The v0.10.0 source candidate improves live catalog classification, explicit model selection and OpenCode v2 configuration generation. Its native UI and live agent regression are pending; the evidence above is from v0.9.0.
 
 ## Quick start (Windows)
 
@@ -45,7 +47,7 @@ cargo build --release --workspace --locked
 1. In Provider Studio, use **Continue with ChatGPT** if your account is eligible. Approve only the permissions you intend to grant.
 2. Discover available models and run a confirmed connection test.
 3. Start the gateway and copy its **local client credential**. This is a local bearer token, not an OpenAI API key.
-4. Configure your compatible client using the gateway address and a model actually listed in your account catalog.
+4. Open **Coding Agent Hub**, choose an available model and copy its model-specific configuration. OpenCode v2.6.7 with GPT-6.2-Astra was verified in v0.9.0; other combinations remain unverified. Review the config and tool permissions before using it.
 
 Both release executables must reside in the same directory. Never expose the gateway to a public network or share account tokens.
 

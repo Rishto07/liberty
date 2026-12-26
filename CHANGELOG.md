@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 - Interoperability source candidate (2026-12-26)
+
+- Model Explorer identifies account-discovered SIWC models by gateway ownership, distinguishes prior verified OpenCode evidence from experimental models, and rejects ambiguous/unsafe model IDs.
+- Coding Agent Hub generates native OpenCode v2 provider configuration from explicitly selected, currently advertised models, referencing the local credential via an environment variable and restricting provider selection to LIBERTY.
+- Generic local smoke tests refuse account-backed and automatic routing selections; Provider Studio retains explicit plan-use confirmation and validates the selected model against the account catalog.
+- No automatic substitution of a fixture when a model is missing; stale agent profiles are cleared on model or gateway changes.
+- Existing v0.9.0 live evidence is preserved. New source candidate requires remote CI, native UI acceptance and a real agent regression before release qualification.
+
 ## 0.9.0 — Developer preview (2026-12-26)
 
 - Official Sign in with ChatGPT: dynamic OAuth registration, consent, model discovery, streaming inference, token refresh, and DPAPI-encrypted local storage on Windows.

@@ -39,55 +39,96 @@ pub struct BackupEntry {
     pub created_at_ms: u64,
 }
 
-pub fn generate_agent_profiles(bind_address: &str, selected_model: &str) -> Vec<AgentProfile> {
+pub fn generate_agent_profiles(
+    bind_address: &str,
+    model: &str,
+    access_mode: &str,
+) -> Vec<AgentProfile> {
     let base_url = format!("{bind_address}/v1");
-    let model = if selected_model.trim().is_empty() {
-        "liberty/nexus-fixture-v1"
-    } else {
-        selected_model
+    if model.is_empty()
+        || model.len() > 128
+        || model.contains("..")
+        || !model
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/'))
+    {
+        return Vec::new();
+    }
+    let (status, limitations) = match access_mode {
+        "openai_siwc_plan" if model == "gpt-6.2-astra" => (
+            "verified_live",
+            "OpenCode v2.6.7 verified on Tasks A-D with this model in v0.9.0; v0.10.0 live regression pending. Requires an eligible signed-in account; subject to provider plan limits.",
+        ),
+        "openai_siwc_plan" => (
+            "experimental_siwc",
+            "Account-discovered SIWC model; not yet tested in a real coding-agent task. Plan limits apply.",
+        ),
+        "deterministic_fixture" => (
+            "partial_fixture",
+            "Deterministic test fixture, not a real AI model.",
+        ),
+        "local_runtime" => (
+            "experimental_local",
+            "Text-only local runtime; no native model tool calling.",
+        ),
+        "manual_handoff" => (
+            "human_review",
+            "Human-assisted tool proposals; every response requires operator review.",
+        ),
+        _ => return Vec::new(),
     };
+    let fixture_status =
+        if access_mode == "deterministic_fixture" && model == "liberty/nexus-fixture-v1" {
+            "partial_fixture"
+        } else {
+            "unverified"
+        };
+    let supports_tool_protocol = matches!(access_mode, "openai_siwc_plan" | "manual_handoff")
+        || model == "liberty/nexus-fixture-v1";
+    let open_code_config = serde_json::json!({
+        "$schema": "https://opencode.ai/config.json",
+        "providers": {
+            "liberty": {
+                "package": "aisdk:@ai-sdk/openai-compatible",
+                "name": "LIBERTY Local",
+                "settings": {
+                    "baseURL": base_url,
+                    "apiKey": "{env:LIBERTY_LOCAL_TOKEN}"
+                },
+                "models": {
+                    model: { "name": model, "capabilities": { "tools": supports_tool_protocol } }
+                }
+            }
+        },
+        "model": format!("liberty/{model}"),
+        "policies": [
+            {"action": "provider.use", "resource": "*", "effect": "deny"},
+            {"action": "provider.use", "resource": "liberty", "effect": "allow"}
+        ]
+    });
 
     vec![
         AgentProfile {
             id: "opencode",
             name: "OpenCode",
             protocol: "OpenAI-compatible Chat Completions",
-            compatibility_status: "partial_fixture",
+            compatibility_status: status,
             config_format: "json",
-            config_path_hint: "opencode.json",
-            snippet: serde_json::json!({
-                "$schema": "https://opencode.ai/config.json",
-                "provider": {
-                    "liberty": {
-                        "npm": "@ai-sdk/openai-compatible",
-                        "name": "LIBERTY Local",
-                        "options": {
-                            "baseURL": base_url,
-                            "apiKey": "{env:LIBERTY_LOCAL_TOKEN}"
-                        },
-                        "models": {
-                            model: {
-                                "name": model
-                            }
-                        }
-                    }
-                },
-                "model": format!("liberty/{model}")
-            })
-            .to_string(),
-            limitations: "Verified against deterministic fixture; local Phi-4 Mini is text-only with no native model tool calls or token usage accounting.",
+            config_path_hint: "opencode.json (OpenCode v2.6.7)",
+            snippet: serde_json::to_string_pretty(&open_code_config).expect("valid config JSON"),
+            limitations,
         },
         AgentProfile {
             id: "codex-compat",
             name: "Codex-compatible clients",
             protocol: "OpenAI Responses API subset (stateless)",
-            compatibility_status: "partial_fixture",
+            compatibility_status: fixture_status,
             config_format: "toml",
             config_path_hint: "~/.codex/config.toml",
             snippet: format!(
                 "model = \"{model}\"\nmodel_provider = \"liberty\"\n\n[model_providers.liberty]\nname = \"LIBERTY Local\"\nbase_url = \"{base_url}\"\nenv_key = \"LIBERTY_LOCAL_TOKEN\"\nwire_api = \"responses\"\n"
             ),
-            limitations: "Requires store=false and full history replay. No previous_response_id, hosted tools, parallel calls, or structured outputs.",
+            limitations: "Responses protocol subset only. Requires store=false and full history replay; actual Codex client tasks are not yet verified.",
         },
         AgentProfile {
             id: "cline",
@@ -123,19 +164,19 @@ pub fn generate_agent_profiles(bind_address: &str, selected_model: &str) -> Vec<
             snippet: format!(
                 "$env:OPENAI_API_BASE = \"{base_url}\"\n$env:OPENAI_API_KEY = $env:LIBERTY_LOCAL_TOKEN\naider --model openai/{model} --no-auto-commits\n"
             ),
-            limitations: "Not installed/verified in this environment. Text-only local models lack reliable autonomous edit loops.",
+            limitations: "Aider has not been verified end to end. Use an isolated terminal; the token is a local gateway credential, not an OpenAI key.",
         },
         AgentProfile {
             id: "generic-sdk",
             name: "Generic Native SDK Client",
             protocol: "Chat Completions & Responses",
-            compatibility_status: "partial_fixture",
+            compatibility_status: fixture_status,
             config_format: "python",
             config_path_hint: "python client",
             snippet: format!(
                 "from openai import OpenAI\nimport os\n\nclient = OpenAI(\n    base_url=\"{base_url}\",\n    api_key=os.environ[\"LIBERTY_LOCAL_TOKEN\"],\n)\nresp = client.chat.completions.create(\n    model=\"{model}\",\n    messages=[{{\"role\": \"user\", \"content\": \"Hello LIBERTY\"}}],\n)\nprint(resp.choices[0].message.content)\n"
             ),
-            limitations: "Verified via scripts/agent-sdk-smoke.py (6/6) against the deterministic NEXUS fixture.",
+            limitations: "Earlier SDK fixture conformance passed; this selected model has not been qualified with the generic SDK client.",
         },
     ]
 }
@@ -296,4 +337,65 @@ pub fn restore_backup(config_dir: &Path, backup_id: &str) -> Result<String, Stri
     }
     atomic_write_bytes(target, &backup_bytes)?;
     Ok(format!("Restored {} (SHA-256 verified)", entry.target_path))
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+    use serde_json::Value;
+
+    #[test]
+    fn verified_model_uses_native_opencode_v2_config_and_local_credential_reference() {
+        let profiles =
+            generate_agent_profiles("http://127.0.0.1:8787", "gpt-6.2-astra", "openai_siwc_plan");
+        let profile = profiles.iter().find(|p| p.id == "opencode").unwrap();
+        assert_eq!(profile.compatibility_status, "verified_live");
+        let config: Value = serde_json::from_str(&profile.snippet).unwrap();
+        assert_eq!(config["model"], "liberty/gpt-6.2-astra");
+        assert_eq!(
+            config["providers"]["liberty"]["settings"]["baseURL"],
+            "http://127.0.0.1:8787/v1"
+        );
+        assert_eq!(
+            config["providers"]["liberty"]["settings"]["apiKey"],
+            "{env:LIBERTY_LOCAL_TOKEN}"
+        );
+        assert_eq!(
+            config["providers"]["liberty"]["models"]["gpt-6.2-astra"]["capabilities"]["tools"],
+            true
+        );
+        assert_eq!(config["policies"][0]["effect"], "deny");
+        assert_eq!(config["policies"][1]["resource"], "liberty");
+        assert!(
+            profiles
+                .iter()
+                .filter(|p| p.id != "opencode")
+                .all(|p| p.compatibility_status == "unverified")
+        );
+    }
+
+    #[test]
+    fn unsupported_models_are_not_promoted_to_verified_live() {
+        let other =
+            generate_agent_profiles("http://127.0.0.1:8787", "gpt-6.3-astra", "openai_siwc_plan");
+        assert_eq!(other[0].compatibility_status, "experimental_siwc");
+        let fixture = generate_agent_profiles(
+            "http://127.0.0.1:8787",
+            "liberty/mock-v1",
+            "deterministic_fixture",
+        );
+        assert_eq!(fixture[0].compatibility_status, "partial_fixture");
+        let config: Value = serde_json::from_str(&fixture[0].snippet).unwrap();
+        assert_eq!(
+            config["providers"]["liberty"]["models"]["liberty/mock-v1"]["capabilities"]["tools"],
+            false
+        );
+        assert!(
+            generate_agent_profiles("http://127.0.0.1:8787", "gpt-6.2-astra", "unknown").is_empty()
+        );
+        assert!(
+            generate_agent_profiles("http://127.0.0.1:8787", "bad model", "openai_siwc_plan")
+                .is_empty()
+        );
+    }
 }

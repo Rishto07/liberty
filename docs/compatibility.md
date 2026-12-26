@@ -47,8 +47,19 @@ These results qualify four small integration smoke tasks with one client/model/a
 - Formatting and frontend build passed; Task A acceptance tests independently passed (3/3).
 - Core and gateway test suites passed.
 - Desktop library tests passed (5/5); desktop integration tests passed 14/16. Two Windows integration tests were blocked by the current restricted execution environment: Credential Manager returned access denied and the intentional crash-recovery test could not terminate its child process. These tests remain enabled; rerun both on a normal Windows development account before declaring full desktop readiness.
-- The previously published commits passed the full Windows GitHub Actions workflow, including the desktop integration tests. The latest evidence commit still requires remote CI; signed distribution is not verified.
+- The previously published commits passed the full Windows GitHub Actions workflow, including the desktop integration tests. The evidence commit 4d92b14 also passed remote Windows CI; signed distribution is not verified.
 
 ## Experimental automated live benchmark runner
 
 The previous published source and benchmark-tool commits passed GitHub's Windows CI, including the desktop tests that were permission-blocked in the restricted local environment. The new runner uses a distinct gateway session per task, filters the actual SIWC catalog, restricts the configured OpenCode tools, independently checks fixture changes, and requires correlated completed SIWC turns before recording a pass. Eight offline regression tests pass, including credential-input validation and safe handling of HTTP 401. The Windows launcher checks the current local client credential before any model discovery or inference. A standalone configuration inspection timed out in the restricted environment, but the subsequent live run in the user's regular Windows PowerShell completed Tasks B-D successfully. See [benchmark instructions](../benchmark-repo/README.md).
+
+## v0.10.0 interoperability candidate
+
+The desktop uses the authenticated gateway model catalog for configuration generation.
+GPT-6.2-Astra's previous live qualification refers specifically to the v0.9.0 / OpenCode v2.6.7 benchmark; the new generated UI configuration and other discovered SIWC models are not independently live-qualified. Account authorization and plan limits still apply.
+
+Unknown or ambiguous model identities are not eligible for client configuration. The generic local smoke-test path cannot silently consume a ChatGPT plan request; use the Provider Studio's confirmed connection test. The OpenCode v2 config restricts provider selection to LIBERTY but does not impose an operating-system sandbox. Review client tool and edit permissions before use.
+
+The next acceptance gates are a clean Windows build, a native walkthrough, a consented OpenCode regression using the generated configuration, and live qualification of additional coding clients. Source and benchmark evidence do not establish universal provider compatibility.
+
+Local candidate checks: formatting, frontend production build, strict workspace Clippy, 11 core tests, 96 gateway tests, 10 desktop library tests, 14 desktop integration tests, and 12 benchmark-script regression tests passed. All four disposable baseline checks produced their expected failures. The two remaining Windows desktop integration tests were blocked by restricted credential-store/process permissions, as in the earlier local verification; they have not been skipped or weakened. Full Windows CI for the candidate is required.

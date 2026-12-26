@@ -636,11 +636,15 @@ async fn list_providers(state: State<'_, AppState>) -> Result<Vec<ProviderCard>,
 
 #[tauri::command]
 async fn list_models(state: State<'_, AppState>) -> Result<Vec<ModelEntry>, String> {
+    fetch_model_catalog(&state).await
+}
+
+async fn fetch_model_catalog(state: &AppState) -> Result<Vec<ModelEntry>, String> {
     let (phase, port, _, _) = state.gateway.snapshot();
     if phase != GatewayPhase::Running {
         return Ok(Vec::new());
     }
-    let client = loopback_client(3)?;
+    let client = loopback_client(10)?;
     let resp = client
         .get(format!("http://127.0.0.1:{port}/v1/models"))
         .bearer_auth(state.creds.client_token())
@@ -657,80 +661,128 @@ async fn list_models(state: State<'_, AppState>) -> Result<Vec<ModelEntry>, Stri
         .json()
         .await
         .map_err(|_| "Invalid model list JSON.".to_string())?;
-    let Some(data) = val.get("data").and_then(Value::as_array) else {
-        return Ok(Vec::new());
-    };
-    let models = data
+    parse_model_catalog(&val)
+}
+
+/// Classify only gateway-advertised model/owner pairs. Never infer authorization
+/// from a model name alone, and never allow ambiguous or unsafe config IDs.
+pub fn parse_model_catalog(val: &Value) -> Result<Vec<ModelEntry>, String> {
+    let data = val
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Gateway model catalog is missing its data array.".to_string())?;
+    let mut counts = std::collections::HashMap::new();
+    for id in data
         .iter()
-        .filter_map(|m| {
-            let id = m.get("id")?.as_str()?.to_string();
-            let owned_by = m
-                .get("owned_by")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown")
-                .to_string();
-            let entry = match id.as_str() {
-                "liberty/mock-v1" => ModelEntry {
-                    id,
-                    provider: "LIBERTY Text Fixture".into(),
-                    access_mode: "deterministic_fixture".into(),
-                    streaming: true,
-                    tool_calling: "none",
-                    readiness: "ready",
-                    limitations: "Deterministic echo fixture; not an AI model; usage is null.".into(),
-                    owned_by,
-                },
-                "liberty/nexus-fixture-v1" => ModelEntry {
-                    id,
-                    provider: "LIBERTY NEXUS Fixture".into(),
-                    access_mode: "deterministic_fixture".into(),
-                    streaming: true,
-                    tool_calling: "simulated_fixture",
-                    readiness: "ready",
-                    limitations:
-                        "Two synthetic fixture functions only; serial calls; not an AI model."
-                            .into(),
-                    owned_by,
-                },
-                "liberty/local-phi4-mini" => ModelEntry {
-                    id,
-                    provider: "Loopback xOllama".into(),
-                    access_mode: "local_runtime".into(),
-                    streaming: true,
-                    tool_calling: "none",
-                    readiness: "experimental",
-                    limitations:
-                        "Text-only; 32 messages / 4 KiB input cap; num_ctx=8192; fallible model."
-                            .into(),
-                    owned_by,
-                },
-                "liberty/manual-handoff-v1" => ModelEntry {
-                    id,
-                    provider: "Manual Human Handoff".into(),
-                    access_mode: "manual_handoff".into(),
-                    streaming: false,
-                    tool_calling: "none",
-                    readiness: "requires_review",
-                    limitations:
-                        "Text-only; requires operator review and confirmation; buffered SSE."
-                            .into(),
-                    owned_by,
-                },
-                _ => ModelEntry {
-                    id,
-                    provider: "Unknown".into(),
-                    access_mode: "unknown".into(),
-                    streaming: false,
-                    tool_calling: "none",
-                    readiness: "unavailable",
-                    limitations: "Unrecognized gateway model entry.".into(),
-                    owned_by,
-                },
-            };
-            Some(entry)
-        })
-        .collect();
+        .filter_map(|m| m.get("id").and_then(Value::as_str))
+    {
+        *counts.entry(id).or_insert(0usize) += 1;
+    }
+    let mut models = Vec::new();
+    for m in data {
+        let Some(id) = m.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        if id.is_empty()
+            || id.len() > 128
+            || counts.get(id) != Some(&1)
+            || id.contains("..")
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/'))
+        {
+            continue;
+        }
+        let owner = m
+            .get("owned_by")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        let verified_siwc = owner == "openai-siwc" && id == "gpt-6.2-astra";
+        let (provider, mode, streaming, tools, readiness, limitations) = match (id, owner) {
+            ("liberty/mock-v1", "liberty-local-fixture") => (
+                "LIBERTY Text Fixture",
+                "deterministic_fixture",
+                true,
+                "none",
+                "ready",
+                "Deterministic echo fixture; not an AI model; usage is null.",
+            ),
+            ("liberty/nexus-fixture-v1", "liberty-local-fixture") => (
+                "LIBERTY NEXUS Fixture",
+                "deterministic_fixture",
+                true,
+                "simulated_fixture",
+                "ready",
+                "Two synthetic fixture functions only; serial calls; not an AI model.",
+            ),
+            ("liberty/local-phi4-mini", "liberty-local-runtime") => (
+                "Loopback xOllama",
+                "local_runtime",
+                true,
+                "none",
+                "experimental",
+                "Text-only local model; fallible model quality.",
+            ),
+            ("liberty/manual-handoff-v1", "liberty-human-handoff") => (
+                "Manual Human Handoff",
+                "manual_handoff",
+                true,
+                "human_translated",
+                "requires_review",
+                "Requires operator review and a real response; never executes tools.",
+            ),
+            (_, "openai-siwc") if !id.contains('/') && !id.starts_with('.') => {
+                if verified_siwc {
+                    (
+                        "ChatGPT (SIWC)",
+                        "openai_siwc_plan",
+                        true,
+                        "translated",
+                        "ready",
+                        "OpenCode v2.6.7 verified on four small tasks in v0.9.0; current candidate live regression pending; plan limits apply.",
+                    )
+                } else {
+                    (
+                        "ChatGPT (SIWC)",
+                        "openai_siwc_plan",
+                        true,
+                        "unverified",
+                        "experimental",
+                        "Discovered for this account; coding-agent capability not release-qualified; plan limits apply.",
+                    )
+                }
+            }
+            _ => (
+                "Unknown",
+                "unknown",
+                false,
+                "none",
+                "unavailable",
+                "Unrecognized model or provider ownership; configuration disabled.",
+            ),
+        };
+        models.push(ModelEntry {
+            id: id.into(),
+            provider: provider.into(),
+            access_mode: mode.into(),
+            streaming,
+            tool_calling: tools,
+            readiness,
+            limitations: limitations.into(),
+            owned_by: owner.into(),
+        });
+    }
     Ok(models)
+}
+
+pub fn permits_local_smoke_test(model: &str) -> bool {
+    matches!(
+        model,
+        "liberty/mock-v1"
+            | "liberty/nexus-fixture-v1"
+            | "liberty/local-phi4-mini"
+            | "liberty/manual-handoff-v1"
+    )
 }
 
 #[tauri::command]
@@ -746,6 +798,12 @@ async fn run_model_smoke_test(
     }
     if prompt.trim().is_empty() {
         return Err("Prompt must not be empty.".into());
+    }
+    if !permits_local_smoke_test(&model) {
+        return Err(
+            "Account-backed model tests require explicit plan-use confirmation in Provider Studio."
+                .into(),
+        );
     }
     let prefs = state.current_prefs();
     let timeout_secs = if model == "liberty/manual-handoff-v1" {
@@ -841,14 +899,22 @@ async fn run_model_smoke_test(
 }
 
 #[tauri::command]
-fn list_agent_profiles(
+async fn list_agent_profiles(
     state: State<'_, AppState>,
     selected_model: String,
 ) -> Result<Vec<AgentProfile>, String> {
     let (_, port, _, _) = state.gateway.snapshot();
+    let models = fetch_model_catalog(&state).await?;
+    let Some(model) = models
+        .iter()
+        .find(|m| m.id == selected_model && m.readiness != "unavailable")
+    else {
+        return Ok(Vec::new());
+    };
     Ok(agents::generate_agent_profiles(
         &format!("http://127.0.0.1:{port}"),
-        &selected_model,
+        &model.id,
+        &model.access_mode,
     ))
 }
 
@@ -1261,6 +1327,15 @@ async fn siwc_test_connection(
                 .into(),
         );
     }
+    if !state
+        .siwc
+        .discover_models()
+        .await?
+        .iter()
+        .any(|entry| entry.id == model)
+    {
+        return Err("Select a model currently listed in your authorized ChatGPT catalog.".into());
+    }
     let res = state.siwc.test_connection(&model).await?;
     state.diagnostics.info(
         "siwc",
@@ -1334,4 +1409,55 @@ pub fn run() {
             let _ = shutdown_gateway.stop();
         }
     });
+}
+
+#[cfg(test)]
+mod model_catalog_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn catalog_classifies_real_models_by_owner_and_evidence() {
+        let models = parse_model_catalog(&json!({"data": [
+            {"id":"liberty/mock-v1","owned_by":"liberty-local-fixture"},
+            {"id":"liberty/manual-handoff-v1","owned_by":"liberty-human-handoff"},
+            {"id":"gpt-6.2-astra","owned_by":"openai-siwc"},
+            {"id":"gpt-6.3-astra","owned_by":"openai-siwc"}
+        ]}))
+        .unwrap();
+        assert_eq!(models.len(), 4);
+        assert_eq!(models[0].access_mode, "deterministic_fixture");
+        assert_eq!(models[1].tool_calling, "human_translated");
+        assert_eq!(models[2].access_mode, "openai_siwc_plan");
+        assert_eq!(models[2].tool_calling, "translated");
+        assert_eq!(models[3].readiness, "experimental");
+        assert_eq!(models[3].tool_calling, "unverified");
+    }
+
+    #[test]
+    fn catalog_rejects_ambiguous_and_unsafe_ids() {
+        let models = parse_model_catalog(&json!({"data": [
+            {"id":"duplicate","owned_by":"openai-siwc"},
+            {"id":"duplicate","owned_by":"unknown"},
+            {"id":"../unsafe","owned_by":"openai-siwc"},
+            {"id":"bad name","owned_by":"openai-siwc"},
+            {"id":"gpt-6.2-astra","owned_by":"unknown"},
+            {"id":"liberty/mock-v1","owned_by":"openai-siwc"},
+            {"id":"unknown-model","owned_by":"liberty-local-fixture"}
+        ]}))
+        .unwrap();
+        assert_eq!(models.len(), 3);
+        assert!(models.iter().all(|m| m.readiness == "unavailable"));
+        assert!(parse_model_catalog(&json!({})).is_err());
+    }
+
+    #[test]
+    fn generic_smoke_test_never_selects_account_or_auto_models() {
+        assert!(permits_local_smoke_test("liberty/mock-v1"));
+        assert!(permits_local_smoke_test("liberty/nexus-fixture-v1"));
+        assert!(permits_local_smoke_test("liberty/local-phi4-mini"));
+        assert!(!permits_local_smoke_test("gpt-6.2-astra"));
+        assert!(!permits_local_smoke_test("liberty/auto"));
+        assert!(!permits_local_smoke_test("unknown"));
+    }
 }

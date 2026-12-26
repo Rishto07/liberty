@@ -41,7 +41,7 @@ export default function App() {
   const [backups, setBackups] = useState<BackupEntry[]>([]);
   const [preferences, setPreferences] = useState<AppPreferences | null>(null);
   const [credentials, setCredentials] = useState<MaskedCredentialInfo[]>([]);
-  const [agentModel, setAgentModel] = useState("liberty/nexus-fixture-v1");
+  const [agentModel, setAgentModel] = useState("");
   const [busy, setBusy] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
@@ -58,12 +58,16 @@ export default function App() {
       ]);
       setProviders(prov);
       setModels(mod);
+      setAgentModel((current) => mod.some((m) => m.id === current && m.readiness !== "unavailable") ? current : "");
       setPreferences(prefs);
       setCredentials(creds);
       setBackups(bks);
       document.documentElement.setAttribute("data-theme", prefs.theme);
       setBannerError(null);
     } catch (e) {
+      setModels([]);
+      setAgentModel("");
+      setAgents([]);
       setBannerError(formatError(e));
     }
   }, []);
@@ -86,19 +90,26 @@ export default function App() {
     }
   }, []);
 
-  const loadAgents = useCallback(async (model: string) => {
-    try {
-      const data = await api.listAgentProfiles(model);
-      setAgents(data);
-    } catch (e) {
-      setBannerError(formatError(e));
-    }
-  }, []);
-
   useEffect(() => {
     void loadOverviewAndCore();
-    void loadAgents(agentModel);
-  }, [loadOverviewAndCore, loadAgents, agentModel]);
+  }, [loadOverviewAndCore]);
+
+  useEffect(() => {
+    if (section === "agents" || section === "models") void loadOverviewAndCore();
+  }, [section, loadOverviewAndCore]);
+
+  // Ignore late responses when the user selects a different model or stops the gateway.
+  useEffect(() => {
+    setAgents([]);
+    if (section !== "agents" || !agentModel || overview?.phase !== "running") return;
+    let current = true;
+    void api.listAgentProfiles(agentModel).then((data) => {
+      if (current) setAgents(data);
+    }).catch((e) => {
+      if (current) setBannerError(formatError(e));
+    });
+    return () => { current = false; };
+  }, [section, agentModel, overview?.phase, overview?.bind_address]);
 
   // Event-friendly gentle refresh only for the active live tab when gateway is running
   useEffect(() => {
@@ -169,7 +180,7 @@ export default function App() {
           </div>
           <div className="brand-text">
             <span className="brand-name">LIBERTY</span>
-            <span className="brand-sub">v{overview?.version ?? "0.8.0"}</span>
+            <span className="brand-sub">v{overview?.version ?? "0.10.0"}</span>
           </div>
         </div>
 
@@ -304,15 +315,12 @@ export default function App() {
 
           {section === "agents" && (
             <AgentsView
-              profiles={agents}
+              profiles={agentModel && isRunning ? agents : []}
               models={models}
               backups={backups}
               selectedModel={agentModel}
               bindAddress={overview?.bind_address ?? "http://127.0.0.1:8787"}
-              onSelectModel={(m) => {
-                setAgentModel(m);
-                void loadAgents(m);
-              }}
+              onSelectModel={(model) => { setAgents([]); setAgentModel(model); }}
               onCopyClientToken={() => api.copyClientCredentialToClipboard()}
               onRestoreBackup={(id) =>
                 runAction(async () => {

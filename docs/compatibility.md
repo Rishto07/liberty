@@ -35,3 +35,10 @@ The desktop's confirmed inference test returned `LIBERTY SIWC OK`, with `respons
 The checked-in Task A file preserves the observed fix. To reproduce a failing baseline in a **disposable copy**, change the subtraction to addition, then run `python -B py/test_calc.py` before starting the agent. Do not alter acceptance tests. No live account tests run automatically in CI.
 
 These results prove one practical integration, not broad benchmark accuracy, unlimited free usage, or production security.
+
+## Source publication checks (2026-12-26)
+
+- Formatting and frontend build passed; Task A acceptance tests independently passed (3/3).
+- Core and gateway test suites passed.
+- Desktop library tests passed (5/5); desktop integration tests passed 14/16. Two Windows integration tests were blocked by the current restricted execution environment: Credential Manager returned access denied and the intentional crash-recovery test could not terminate its child process. These tests remain enabled; rerun both on a normal Windows development account before declaring full desktop readiness.
+- Remote CI and signed distribution have not yet been verified.

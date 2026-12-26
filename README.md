@@ -24,11 +24,12 @@ A local-first AI interoperability gateway and Windows desktop control center tha
 |---|---|
 | Official SIWC sign-in and plan-use permission | Granted |
 | Live GPT-6.2-Astra streaming test | Completed, 1,884 ms observed |
-| OpenCode v2.6.7 Python bug-fix task | Completed without manual prompt or response transfer |
-| Python acceptance tests | 3/3 passed |
-| Other benchmark tasks | Pending |
+| OpenCode v2.6.7 live integration tasks | **4/4 passed** without manual prompt or response transfer |
+| Task A Python acceptance | 3/3 passed |
+| Automated Tasks B-D | 3/3 passed; 12 correlated completed SIWC turns |
+| Automated Tasks B-D elapsed | 15.29 s / 14.01 s / 12.36 s |
 
-The benchmark used an eligible user's existing ChatGPT plan allowance, not unrestricted or free inference. These are observed development results, not a claim of generalized coding accuracy or a security certification. See [compatibility and evidence](docs/compatibility.md).
+The benchmark used an eligible user's existing ChatGPT plan allowance, not unrestricted or free inference. These are observed development results, not a claim of generalized coding accuracy or a security certification. See [compatibility and evidence](docs/compatibility.md), the [sanitized live report](docs/benchmarks/2026-12-26-siwc.json), and [observed implementation repairs](docs/benchmarks/2026-12-26-repairs.patch).
 
 ## Quick start (Windows)
 
@@ -67,7 +68,7 @@ Account-based requests use the selected account's plan allowance; authorize sour
 
 ## Reproducible benchmarks
 
-Run `python scripts/benchmark.py check-baselines` to verify all four failing fixtures without consuming provider usage. The [benchmark guide](benchmark-repo/README.md) explains disposable workspaces and independent test verification. The experimental live runner (`./scripts/run-live-benchmarks.ps1`) automates Tasks B-D after explicit account-usage consent.
+Run `python scripts/benchmark.py check-baselines` to verify all four failing fixtures without consuming provider usage. The [benchmark guide](benchmark-repo/README.md) explains disposable workspaces and independent test verification. The live runner (`./scripts/run-live-benchmarks.ps1`) automates Tasks B-D after explicit account-usage consent. It passed all three tasks with GPT-6.2-Astra through LIBERTY v0.9.0 on the verified Windows setup.
 
 ## Architecture
 
@@ -94,7 +95,7 @@ flowchart LR
 | Capability | Status |
 |---|---|
 | OAuth-backed ChatGPT plan access | Verified on an eligible account |
-| OpenCode + GPT-6.2-Astra | First real task verified |
+| OpenCode + GPT-6.2-Astra | 4/4 live integration tasks verified |
 | Optional local Phi-4 Mini | Experimental, text-only |
 | Human-reviewed browser response handoff | Available |
 | Other consumer web-chat automated access | Not enabled |

@@ -1,0 +1,2 @@
+# Unified diff evidence uses a single space for blank context lines.
+docs/benchmarks/*.patch text eol=lf whitespace=-blank-at-eol

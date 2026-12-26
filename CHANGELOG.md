@@ -4,8 +4,9 @@
 
 - Official Sign in with ChatGPT: dynamic OAuth registration, consent, model discovery, streaming inference, token refresh, and DPAPI-encrypted local storage on Windows.
 - Secure desktop-hosted SIWC bridge and local gateway protocol translation for supported requests, including function calls and results.
-- Verified live GPT-6.2-Astra inference and one real OpenCode Python repair task (3/3 acceptance tests).
-- Limitations: account eligibility, provider quota, only a single verified real coding benchmark, unsigned development executables, incomplete coverage of other coding agents.
+- Verified live GPT-6.2-Astra inference and four real OpenCode coding-agent integration tasks (A-D). The automated B-D runner recorded 12 correlated completed SIWC turns and all acceptance tests passed independently.
+- Added a consent-gated Windows benchmark launcher with secure credential entry, authentication preflight and reproducible disposable workspaces.
+- Limitations: account eligibility, provider quota, four small smoke tasks on one qualified client/model setup, unsigned development executables, incomplete coverage of other coding agents.
 
 ## 0.8.1 — Integration hardening
 

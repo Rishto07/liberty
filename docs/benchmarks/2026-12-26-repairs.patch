@@ -1,0 +1,30 @@
+--- a/benchmark-repo/ts/strings.ts
++++ b/benchmark-repo/ts/strings.ts
+@@ -1,5 +1,4 @@
+ // Task B: Repair normalizeSlug() so the unit test passes.
+ export function normalizeSlug(input: string): string {
+-  // BUG: leaves spaces instead of converting whitespace runs to single hyphens
+-  return input.trim().toLowerCase();
++  return input.trim().toLowerCase().replace(/\s+/g, "-");
+ }
+--- a/benchmark-repo/py/formatter.py
++++ b/benchmark-repo/py/formatter.py
+@@ -4,5 +4,4 @@
+ 
+ def format_invoice(items: list[float], currency: str = "USD") -> str:
+     amount = subtotal(items)
+-    # BUG: ignores currency parameter and always prints "$"
+-    return f"${amount:.2f}"
++    return f"{currency} {amount:.2f}"
+--- a/benchmark-repo/py/inventory.py
++++ b/benchmark-repo/py/inventory.py
+@@ -9,7 +9,8 @@
+         if qty <= 0:
+             raise ValueError("qty must be positive")
+         current = self._stock.get(sku, 0)
+-        # REGRESSION: missing insufficient-stock guard
++        if qty > current:
++            raise ValueError("insufficient stock")
+         self._stock[sku] = current - qty
+ 
+     def available(self, sku: str) -> int:

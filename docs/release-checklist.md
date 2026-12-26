@@ -4,7 +4,7 @@
 - [x] One genuine OpenCode task using authorized ChatGPT plan access (3/3 acceptance tests).
 - [x] Ignore credentials, dependency caches, build artifacts and private working reports.
 - [ ] Remote CI run green for the exact commit.
-- [ ] Complete Tasks B–D and publish reproducible evidence.
+- [x] Complete Tasks B-D with genuine SIWC responses; record sanitized reproducible evidence (pending push of evidence commit).
 - [ ] Review all third-party notices and dependencies before distributing binaries.
 - [ ] Verify clean-machine portable build / launch and native UI walkthrough.
 - [ ] Enable GitHub private vulnerability reporting and branch protection.

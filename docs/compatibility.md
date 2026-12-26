@@ -42,3 +42,7 @@ These results prove one practical integration, not broad benchmark accuracy, unl
 - Core and gateway test suites passed.
 - Desktop library tests passed (5/5); desktop integration tests passed 14/16. Two Windows integration tests were blocked by the current restricted execution environment: Credential Manager returned access denied and the intentional crash-recovery test could not terminate its child process. These tests remain enabled; rerun both on a normal Windows development account before declaring full desktop readiness.
 - Remote CI and signed distribution have not yet been verified.
+
+## Experimental automated live benchmark runner
+
+The previous published source and benchmark-tool commits passed GitHub's Windows CI, including the desktop tests that were permission-blocked in the restricted local environment. The new runner uses a distinct gateway session per task, filters the actual SIWC catalog, restricts the configured OpenCode tools, independently checks fixture changes, and requires correlated completed SIWC turns before recording a pass. Six offline regression tests pass. A standalone OpenCode configuration inspection timed out locally; live Tasks B-D remain unverified. See [benchmark instructions](../benchmark-repo/README.md).

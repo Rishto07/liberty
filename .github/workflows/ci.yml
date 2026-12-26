@@ -25,6 +25,7 @@ jobs:
       - name: Validate benchmark baselines
         run: |
           python scripts/test_benchmark.py
+          python scripts/test_live_benchmarks.py
           python scripts/benchmark.py check-baselines
       - name: Frontend build
         run: |

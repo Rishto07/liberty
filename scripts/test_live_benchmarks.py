@@ -2,8 +2,9 @@
 import os
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import run_live_benchmarks as live
 
@@ -60,6 +61,28 @@ class LiveRunnerTests(unittest.TestCase):
         self.assertEqual(live.completed_siwc_turns(session, history, "wrong-session", model), 0)
         self.assertEqual(live.completed_siwc_turns({**session, "turns": [{**turn, "response_sha256": "fake"}]}, history, sid, model), 0)
         self.assertEqual(live.completed_siwc_turns(session, {"turns": [{**record, "state": "failed"}]}, sid, model), 0)
+
+    def test_credential_from_launcher_is_consumed_and_validated(self):
+        synthetic = "a" * 64
+        with patch.dict(os.environ, {"LIBERTY_LOCAL_TOKEN": synthetic}):
+            self.assertEqual(live.read_credential(use_env=True), synthetic)
+            self.assertNotIn("LIBERTY_LOCAL_TOKEN", os.environ)
+        with patch.dict(os.environ, {"LIBERTY_LOCAL_TOKEN": "wrong-format"}):
+            with self.assertRaises(live.GatewayAuthError):
+                live.read_credential(use_env=True)
+            self.assertNotIn("LIBERTY_LOCAL_TOKEN", os.environ)
+
+    def test_gateway_401_has_safe_actionable_error(self):
+        gateway = live.Gateway(8787, "b" * 64)
+        gateway.opener = Mock()
+        gateway.opener.open.side_effect = urllib.error.HTTPError(
+            "http://127.0.0.1:8787/v1/liberty/status", 401, "unauthorized", {}, None)
+        with self.assertRaises(live.GatewayAuthError) as error:
+            gateway.get("/v1/liberty/status")
+        self.assertIn("Coding Agent Hub", str(error.exception))
+        self.assertNotIn(gateway.token, str(error.exception))
+        request = gateway.opener.open.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer " + gateway.token)
 
     def test_invalid_model_rejected(self):
         with self.assertRaises(ValueError):

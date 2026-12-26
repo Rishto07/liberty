@@ -37,10 +37,10 @@ See [observed evidence](../docs/compatibility.md).
 Start LIBERTY's gateway with a connected, eligible SIWC account. In a terminal at the root of the LIBERTY repository:
 
 ```powershell
-python scripts/run_live_benchmarks.py
+./scripts/run-live-benchmarks.ps1
 ```
 
-The runner prompts once for the hidden **local client credential**, discovers the genuine SIWC model catalog, and asks for explicit confirmation before sending any live inference. It creates distinct disposable workspaces and session IDs, invokes OpenCode in an isolated configuration, and independently checks unchanged acceptance tests. The default tasks are B, C, and D; use `--tasks A` to repeat A. No manual prompt or reply copy/paste is required.
+In Coding Agent Hub, click **Copy Client Credential**. The Windows launcher uses PowerShell secure input and the runner checks local authentication before any model requests. Use `./scripts/run-live-benchmarks.ps1 -CheckAuth` to validate the credential and discover models without inference. If you get HTTP 401, copy the current client credential again. The runner prompts once for the hidden **local client credential**, discovers the genuine SIWC model catalog, and asks for explicit confirmation before sending any live inference. It creates distinct disposable workspaces and session IDs, invokes OpenCode in an isolated configuration, and independently checks unchanged acceptance tests. The default tasks are B, C, and D; use `--tasks A` to repeat A. No manual prompt or reply copy/paste is required.
 
 The runner selects only models marked `openai-siwc` in LIBERTY's catalog. It configures OpenCode to permit only the selected gateway provider, deny shell and external-directory tools, and restrict edits to the relevant fixture implementation files. Those are application permissions, not an OS sandbox. Acceptance tests execute agent-generated code locally. Do not use this runner with private repositories. Read more in [OpenCode permissions](https://opencode.ai/docs/permissions) and [policies](https://opencode.ai/docs/policies/).
 

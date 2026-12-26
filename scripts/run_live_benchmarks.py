@@ -24,6 +24,7 @@ import benchmark
 OWNER = "openai-siwc"
 PROVENANCE = "openai_siwc_plan"
 MODEL_RE = re.compile(r"[A-Za-z0-9._-]{1,128}\Z")
+CREDENTIAL_RE = re.compile(r"[A-Za-z0-9_-]{32,128}\Z")
 TASK_EDITS = {
     "A": ("py/calc.py",),
     "B": ("ts/strings.ts",),
@@ -40,6 +41,10 @@ MAX_RESPONSE = 2 * 1024 * 1024
 
 
 class GatewayError(RuntimeError):
+    pass
+
+
+class GatewayAuthError(GatewayError):
     pass
 
 
@@ -66,12 +71,28 @@ class Gateway:
                     raise GatewayError("Gateway metadata exceeded size limit")
                 value = json.loads(raw)
         except urllib.error.HTTPError as error:
+            if error.code == 401:
+                raise GatewayAuthError("HTTP 401: local client credential rejected. Copy the current Client Credential from Coding Agent Hub; do not use account, operator, or companion credentials.") from None
             raise GatewayError(f"Gateway returned HTTP {error.code} for metadata request") from None
         except (urllib.error.URLError, TimeoutError, ValueError):
             raise GatewayError("Gateway metadata request failed") from None
         if not isinstance(value, dict):
             raise GatewayError("Invalid gateway metadata")
         return value
+
+
+def read_credential(use_env: bool = False) -> str:
+    if use_env:
+        # Consume the wrapper-provided value rather than inheriting it into subprocesses.
+        value = os.environ.pop("LIBERTY_LOCAL_TOKEN", "")
+    else:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            value = getpass.getpass("Paste LIBERTY local client credential (hidden): ")
+    value = value.strip()
+    if not CREDENTIAL_RE.fullmatch(value):
+        raise GatewayAuthError("Credential format is invalid. Copy the current Client Credential from Coding Agent Hub and paste the complete value.")
+    return value
 
 
 def authorized_models(catalog: dict) -> list[str]:
@@ -235,6 +256,8 @@ def main() -> int:
     parser.add_argument("--model", help="A model returned by the current authorized SIWC catalog")
     parser.add_argument("--tasks", nargs="+", choices=list(TASK_EDITS), default=["B", "C", "D"])
     parser.add_argument("--timeout", type=int, default=240, help="Per-task timeout in seconds")
+    parser.add_argument("--credential-env", action="store_true", help="Read the credential from the secure terminal launcher")
+    parser.add_argument("--check-auth", action="store_true", help="Check local authentication and model discovery without inference")
     args = parser.parse_args()
     if not 30 <= args.timeout <= 600 or len(set(args.tasks)) != len(args.tasks):
         parser.error("Timeout must be 30-600 seconds; tasks must be unique")
@@ -243,18 +266,19 @@ def main() -> int:
         health = gateway.get("/health")
         if health.get("service") != "liberty" or health.get("status") != "ok":
             raise GatewayError("LIBERTY gateway is not healthy")
-        client = client_executable()
-        root = Path(tempfile.mkdtemp(prefix="liberty-live-bench-"))
-        # Refuse fallback to echoed entry if the terminal cannot hide the credential.
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            gateway.token = getpass.getpass("Paste LIBERTY local client credential (hidden): ").strip()
-        if not gateway.token or any(c.isspace() for c in gateway.token):
-            raise ValueError("Invalid local client credential")
+        gateway.token = read_credential(args.credential_env)
+        # This endpoint validates the local bearer without consuming provider inference.
+        gateway.get("/v1/liberty/status")
+        print("Local client authentication: PASS")
         models = authorized_models(gateway.get("/v1/models"))
         if not models:
             raise GatewayError("No authorized SIWC models discovered")
         print("Authorized SIWC models:", ", ".join(models))
+        if args.check_auth:
+            print("Credential and model discovery passed. No inference requested.")
+            return 0
+        client = client_executable()
+        root = Path(tempfile.mkdtemp(prefix="liberty-live-bench-"))
         model = args.model or (models[0] if len(models) == 1 else input("Select exact model ID: ").strip())
         if model not in models:
             raise ValueError("Selected model is not in the authorized SIWC catalog")

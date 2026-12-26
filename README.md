@@ -67,7 +67,7 @@ Account-based requests use the selected account's plan allowance; authorize sour
 
 ## Reproducible benchmarks
 
-Run `python scripts/benchmark.py check-baselines` to verify all four failing fixtures without consuming provider usage. The [benchmark guide](benchmark-repo/README.md) explains disposable workspaces and independent test verification. The experimental live runner (`python scripts/run_live_benchmarks.py`) automates Tasks B-D after explicit account-usage consent.
+Run `python scripts/benchmark.py check-baselines` to verify all four failing fixtures without consuming provider usage. The [benchmark guide](benchmark-repo/README.md) explains disposable workspaces and independent test verification. The experimental live runner (`./scripts/run-live-benchmarks.ps1`) automates Tasks B-D after explicit account-usage consent.
 
 ## Architecture
 
